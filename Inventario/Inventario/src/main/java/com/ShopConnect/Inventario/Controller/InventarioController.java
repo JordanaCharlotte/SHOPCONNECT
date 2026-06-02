@@ -1,5 +1,11 @@
 package com.ShopConnect.Inventario.Controller;
 
+
+import com.ShopConnect.Inventario.dto.InventarioModificarEntradaDTO;
+import com.ShopConnect.Inventario.dto.MovimientoHistorialSalidaDTO;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import java.util.List;
 import com.ShopConnect.Inventario.Model.*;
 import com.ShopConnect.Inventario.Service.InventarioService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +26,21 @@ public class InventarioController {
     @PostMapping("/movimiento")
     public MovimientoInventario mover(@RequestBody MovimientoInventario movimiento) {
         return inventarioService.mover(movimiento);
+    }
+        // ========== NUEVOS ENDPOINTS CON DTO ==========
+
+    @PutMapping("/stock")
+    public ResponseEntity<MovimientoInventario> actualizarStock(@RequestBody InventarioModificarEntradaDTO dto) {
+        MovimientoInventario resultado = inventarioService.actualizarStockConDTO(dto);
+        if (resultado == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        }
+        return ResponseEntity.ok(resultado);
+    }
+
+    @GetMapping("/historial")
+    public ResponseEntity<List<MovimientoHistorialSalidaDTO>> obtenerHistorial() {
+        return ResponseEntity.ok(inventarioService.obtenerHistorialDTO());
     }
     
 }

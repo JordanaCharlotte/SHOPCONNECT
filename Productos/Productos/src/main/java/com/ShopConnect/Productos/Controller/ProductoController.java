@@ -93,4 +93,15 @@ public class ProductoController {
     public Marca crearMarca(@RequestBody Marca marca) {
         return productoService.crearMarca(marca);
     }
+        // Metodo para listar todas las categorias
+    @GetMapping("/categorias")
+    public List<Categoria> listarCategorias() {
+        return productoService.listarCategorias();
+    }
+
+    // Metodo para listar todas las marcas
+    @GetMapping("/marcas")
+    public List<Marca> listarMarcas() {
+        return productoService.listarMarcas();
+    }
 }

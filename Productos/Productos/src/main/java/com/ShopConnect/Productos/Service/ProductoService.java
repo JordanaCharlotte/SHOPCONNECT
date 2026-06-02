@@ -99,4 +99,11 @@ public class ProductoService {
     public Marca crearMarca(Marca marca) {
         return marcaRepository.save(marca);
     }
+        public List<Categoria> listarCategorias() {
+        return categoriaRepository.findAll();
+    }
+
+    public List<Marca> listarMarcas() {
+        return marcaRepository.findAll();
+    }
 }
