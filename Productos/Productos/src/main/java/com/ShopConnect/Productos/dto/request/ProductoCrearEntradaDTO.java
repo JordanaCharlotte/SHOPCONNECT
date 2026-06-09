@@ -1,5 +1,5 @@
-package com.ShopConnect.Productos.dto;
-
+package com.ShopConnect.Productos.dto.request;
+//Esto es un DTO de Entrada 
 public class ProductoCrearEntradaDTO {
     private String nombre;
     private Double precio;

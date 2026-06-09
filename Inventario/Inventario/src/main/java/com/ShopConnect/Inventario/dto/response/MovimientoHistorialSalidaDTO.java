@@ -1,7 +1,8 @@
-package com.ShopConnect.Inventario.dto;
+package com.ShopConnect.Inventario.dto.response;
 
 import java.time.LocalDateTime;
 
+//Esto es un DTO de Salida
 public class MovimientoHistorialSalidaDTO {
     private Long id;
     private String tipo;

@@ -1,4 +1,4 @@
-package com.ShopConnect.Pagos.dto;
+package com.ShopConnect.Pagos.dto.request;
 
 import java.math.BigDecimal;
 

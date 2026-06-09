@@ -1,4 +1,4 @@
-package com.ShopConnect.Usuarios.dto;
+package com.ShopConnect.Usuarios.Controller.dto.response;
 
 import java.time.LocalDateTime;
 

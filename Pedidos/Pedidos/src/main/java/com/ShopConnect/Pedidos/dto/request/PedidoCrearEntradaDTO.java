@@ -1,4 +1,4 @@
-package com.ShopConnect.Pedidos.dto;
+package com.ShopConnect.Pedidos.dto.request;
 
 import java.math.BigDecimal;
 import java.util.List;

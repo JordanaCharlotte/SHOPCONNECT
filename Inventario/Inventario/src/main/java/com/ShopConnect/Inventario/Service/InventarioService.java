@@ -1,7 +1,7 @@
 package com.ShopConnect.Inventario.Service;
 
-import com.ShopConnect.Inventario.dto.InventarioModificarEntradaDTO;
-import com.ShopConnect.Inventario.dto.MovimientoHistorialSalidaDTO;
+import com.ShopConnect.Inventario.Controller.dto.request.InventarioModificarEntradaDTO;
+import com.ShopConnect.Inventario.Controller.dto.response.MovimientoHistorialSalidaDTO;
 import java.util.List;
 import java.util.stream.Collectors;
 import com.ShopConnect.Inventario.Model.*;
@@ -20,9 +20,10 @@ public class InventarioService {
     @Autowired
     private MovimientoInventarioRepository movimientoRepository;
 
+    //Crear inventario para un producto
     public Inventario crear(Inventario inventario) {
 
-        // validar único por producto
+        //Validar unico por producto
         if (inventarioRepository.findByProductoId(inventario.getProductoId()).isPresent()) {
             return null;
         }
@@ -30,8 +31,10 @@ public class InventarioService {
         return inventarioRepository.save(inventario);
     }
 
+    //Registrar movimiento (entrada/salida/ajuste)
     public MovimientoInventario mover(MovimientoInventario movimiento) {
 
+        //Buscar inventario del producto
         Inventario inventario = inventarioRepository
                 .findByProductoId(movimiento.getProductoId())
                 .orElse(null);
@@ -42,6 +45,7 @@ public class InventarioService {
 
         int stockActual = inventario.getStock();
 
+        //Sumar o restar segun el tipo de movimiento
         switch (movimiento.getTipo()) {
 
             case "ENTRADA":
@@ -60,6 +64,7 @@ public class InventarioService {
                 break;
         }
 
+        //Actualizar stock y guardar movimiento
         inventario.setStock(stockActual);
         inventarioRepository.save(inventario);
 
@@ -68,6 +73,7 @@ public class InventarioService {
     }
         // ========== NUEVOS MÉTODOS CON DTO ==========
 
+    //Actualizar stock usando DTO
     public MovimientoInventario actualizarStockConDTO(InventarioModificarEntradaDTO dto) {
         MovimientoInventario movimiento = new MovimientoInventario();
         movimiento.setProductoId(dto.getProductoId());
@@ -76,6 +82,7 @@ public class InventarioService {
         return mover(movimiento);
     }
 
+    //Ver historial como DTO (sin datos internos)
     public List<MovimientoHistorialSalidaDTO> obtenerHistorialDTO() {
         List<MovimientoInventario> movimientos = movimientoRepository.findAll();
         return movimientos.stream()

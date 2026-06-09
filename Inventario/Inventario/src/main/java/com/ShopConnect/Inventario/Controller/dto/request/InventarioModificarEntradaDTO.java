@@ -1,4 +1,4 @@
-package com.ShopConnect.Inventario.dto;
+package com.ShopConnect.Inventario.Controller.dto.request;
 
 public class InventarioModificarEntradaDTO {
     private Long productoId;

@@ -1,4 +1,4 @@
-package com.ShopConnect.Usuarios.dto;
+package com.ShopConnect.Usuarios.dto.request;
 
 public class UsuarioLoginEntradaDTO {
     private String email;

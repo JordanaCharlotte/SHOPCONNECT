@@ -1,8 +1,8 @@
 package com.ShopConnect.Inventario.Controller;
 
 
-import com.ShopConnect.Inventario.dto.InventarioModificarEntradaDTO;
-import com.ShopConnect.Inventario.dto.MovimientoHistorialSalidaDTO;
+import com.ShopConnect.Inventario.Controller.dto.request.InventarioModificarEntradaDTO;
+import com.ShopConnect.Inventario.Controller.dto.response.MovimientoHistorialSalidaDTO;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import java.util.List;

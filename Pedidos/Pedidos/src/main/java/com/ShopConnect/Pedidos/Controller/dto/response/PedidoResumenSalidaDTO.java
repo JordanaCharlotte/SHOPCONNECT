@@ -1,5 +1,4 @@
-package com.ShopConnect.Pedidos.dto;
-
+package com.ShopConnect.Pedidos.Controller.dto.response;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 

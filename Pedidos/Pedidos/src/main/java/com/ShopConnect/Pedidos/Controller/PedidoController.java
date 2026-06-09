@@ -1,7 +1,7 @@
 package com.ShopConnect.Pedidos.Controller;
 
-import com.ShopConnect.Pedidos.dto.PedidoCrearEntradaDTO;
-import com.ShopConnect.Pedidos.dto.PedidoResumenSalidaDTO;
+import com.ShopConnect.Pedidos.Controller.dto.request.PedidoCrearEntradaDTO;
+import com.ShopConnect.Pedidos.Controller.dto.response.PedidoResumenSalidaDTO;
 import com.ShopConnect.Pedidos.Service.PedidoService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;

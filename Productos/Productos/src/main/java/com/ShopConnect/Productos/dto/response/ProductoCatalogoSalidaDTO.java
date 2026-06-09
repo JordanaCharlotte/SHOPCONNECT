@@ -1,5 +1,4 @@
-package com.ShopConnect.Productos.dto;
-
+package com.ShopConnect.Productos.dto.response;
 public class ProductoCatalogoSalidaDTO {
     private Long id;
     private String nombre;
