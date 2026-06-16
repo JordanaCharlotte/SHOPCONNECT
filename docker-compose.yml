@@ -1,0 +1,123 @@
+version: '3.8'
+
+services:
+  # Base de datos Oracle
+  oracle-db:
+    image: gvenzl/oracle-xe:21-slim
+    container_name: oracle-db
+    environment:
+      ORACLE_PASSWORD: oracle
+      ORACLE_DATABASE: XE
+    ports:
+      - "1521:1521"
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "sqlplus", "-L", "system/oracle@//localhost:1521/XE", "select 1 from dual"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+    networks:
+      - shopconnect-network
+
+  # Gateway
+  gateway:
+    build: ./Gateway
+    container_name: gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      - inventario
+      - usuarios
+      - pagos
+      - pedidos
+      - productos
+    networks:
+      - shopconnect-network
+
+  # Inventario
+  inventario:
+    build: ./Inventario
+    container_name: inventario
+    ports:
+      - "8081:8080"
+    depends_on:
+      oracle-db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_USER: system
+      DB_PASSWORD: oracle
+    networks:
+      - shopconnect-network
+
+  # Usuarios
+  usuarios:
+    build: ./Usuarios
+    container_name: usuarios
+    ports:
+      - "8082:8080"
+    depends_on:
+      oracle-db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_USER: system
+      DB_PASSWORD: oracle
+    networks:
+      - shopconnect-network
+
+  # Pagos
+  pagos:
+    build: ./Pagos
+    container_name: pagos
+    ports:
+      - "8083:8080"
+    depends_on:
+      oracle-db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_USER: system
+      DB_PASSWORD: oracle
+    networks:
+      - shopconnect-network
+
+  # Pedidos
+  pedidos:
+    build: ./Pedidos
+    container_name: pedidos
+    ports:
+      - "8084:8080"
+    depends_on:
+      oracle-db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_USER: system
+      DB_PASSWORD: oracle
+    networks:
+      - shopconnect-network
+
+  # Productos
+  productos:
+    build: ./Productos
+    container_name: productos
+    ports:
+      - "8085:8080"
+    depends_on:
+      oracle-db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_USER: system
+      DB_PASSWORD: oracle
+    networks:
+      - shopconnect-network
+
+volumes:
+  oracle-data:
+
+networks:
+  shopconnect-network:
+    driver: bridge

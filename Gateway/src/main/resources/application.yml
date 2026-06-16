@@ -1,0 +1,52 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway
+  cloud:
+    gateway:
+      routes:
+        # Ruta para Inventario
+        - id: inventario-service
+          uri: http://localhost:8081
+          predicates:
+            - Path=/inventario/**
+          filters:
+            - StripPrefix=0
+
+        # Ruta para Usuarios
+        - id: usuarios-service
+          uri: http://localhost:8082
+          predicates:
+            - Path=/api/usuarios/**
+          filters:
+            - StripPrefix=0
+
+        # Ruta para Pagos
+        - id: pagos-service
+          uri: http://localhost:8083
+          predicates:
+            - Path=/pagos/**
+          filters:
+            - StripPrefix=0
+
+        # Ruta para Pedidos
+        - id: pedidos-service
+          uri: http://localhost:8084
+          predicates:
+            - Path=/api/pedidos/**
+          filters:
+            - StripPrefix=0
+
+        # Ruta para Productos
+        - id: productos-service
+          uri: http://localhost:8085
+          predicates:
+            - Path=/productos/**
+          filters:
+            - StripPrefix=0
+
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG

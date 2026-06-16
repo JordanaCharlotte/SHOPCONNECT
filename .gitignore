@@ -1,0 +1,39 @@
+﻿# IDE y editores
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# Archivos de construcción
+target/
+*.class
+*.jar
+*.war
+*.ear
+
+# Logs
+*.log
+logs/
+
+# Sistema operativo
+Thumbs.db
+.DS_Store
+
+# Archivos de Maven
+.mvn/
+.m2/
+
+# Archivos de configuración local
+application-local.properties
+application-*.properties
+
+# Archivos de base de datos
+*.db
+*.h2.db
+*.mv.db
+*.trace.db
+
+# Spring Boot
+spring-boot-devtools.properties
