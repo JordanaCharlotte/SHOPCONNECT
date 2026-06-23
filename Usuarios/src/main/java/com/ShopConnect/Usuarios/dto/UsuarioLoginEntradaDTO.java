@@ -1,23 +1,18 @@
 package com.ShopConnect.Usuarios.dto;
 
-import jakarta.validation.constraints.Email;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 
+@Schema(description = "DTO para iniciar sesion.")
 public class UsuarioLoginEntradaDTO {
 
     @NotBlank(message = "El email es obligatorio")
-    @Email(message = "El email no es válido")
+    @Schema(description = "Email del usuario.", example = "juan@correo.com", requiredMode = Schema.RequiredMode.REQUIRED)
     private String email;
 
-    @NotBlank(message = "La contraseña es obligatoria")
+    @NotBlank(message = "La contrasena es obligatoria")
+    @Schema(description = "Contrasena del usuario.", example = "123456", requiredMode = Schema.RequiredMode.REQUIRED)
     private String password;
-
-    public UsuarioLoginEntradaDTO() {}
-
-    public UsuarioLoginEntradaDTO(String email, String password) {
-        this.email = email;
-        this.password = password;
-    }
 
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }

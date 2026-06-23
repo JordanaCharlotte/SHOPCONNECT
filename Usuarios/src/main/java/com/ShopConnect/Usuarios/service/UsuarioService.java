@@ -1,127 +1,93 @@
 package com.ShopConnect.Usuarios.service;
 
-import com.ShopConnect.Usuarios.model.*;
-import com.ShopConnect.Usuarios.repository.*;
 import com.ShopConnect.Usuarios.dto.UsuarioLoginEntradaDTO;
-import com.ShopConnect.Usuarios.dto.UsuarioRegistroEntradaDTO;
 import com.ShopConnect.Usuarios.dto.UsuarioPerfilSalidaDTO;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.ShopConnect.Usuarios.dto.UsuarioRegistroEntradaDTO;
+import com.ShopConnect.Usuarios.model.Usuario;
+import com.ShopConnect.Usuarios.repository.UsuarioRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-
-import java.time.LocalDateTime;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
+// Marca la clase como componente de negocio para que Spring pueda inyectarla.
 @Service
 public class UsuarioService {
 
-    @Autowired
-    private UsuarioRepository usuarioRepository;
+    // Logger para registrar eventos del servicio.
+    private static final Logger log = LoggerFactory.getLogger(UsuarioService.class);
 
-    @Autowired
-    private RolUsuarioRepository rolUsuarioRepository;
+    // Repositorio JPA usado para acceder a la tabla USUARIOS.
+    private final UsuarioRepository usuarioRepository;
 
-    @Autowired
-    private DireccionRepository direccionRepository;
-
-    
-    public List<Usuario> listar(Long rolId, Boolean activo) {
-
-        if (rolId != null) {
-            return usuarioRepository.findByRolId(rolId);
-        }
-
-        if (activo != null) {
-            return usuarioRepository.findByActivo(activo);
-        }
-
-        return usuarioRepository.findAll();
+    // Inyeccion por constructor del repositorio.
+    public UsuarioService(UsuarioRepository usuarioRepository) {
+        this.usuarioRepository = usuarioRepository;
     }
 
-    public Usuario buscarPorId(Long id) {
-        return usuarioRepository.findById(id).orElse(null);
-    }
-
-    public Usuario buscarPorEmail(String email) {
-        return usuarioRepository.findByEmail(email);
-    }
-
-    public Usuario crear(Usuario usuario, Long rolId) {
-
-        if (usuarioRepository.existsByEmail(usuario.getEmail())) {
-            return null;
-        }
-
-        RolUsuario rol = rolUsuarioRepository.findById(rolId).orElse(null);
-
-        if (rol == null) {
-            return null;
-        }
-
-        usuario.setRol(rol);
-        usuario.setActivo(true);
-
-        return usuarioRepository.save(usuario);
-    }
-
-    public Direccion agregarDireccion(Long usuarioId, Direccion direccion) {
-
-        Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
-
-        if (usuario == null) {
-            return null;
-        }
-
-        direccion.setUsuario(usuario);
-        return direccionRepository.save(direccion);
-    }
-
-    // ========== MÃ‰TODOS CON DTO ==========
-
-    public UsuarioPerfilSalidaDTO registrar(UsuarioRegistroEntradaDTO dto) {
-        if (usuarioRepository.existsByEmail(dto.getEmail())) {
-            throw new RuntimeException("El email ya estÃ¡ registrado");
-        }
-
-        RolUsuario rol = rolUsuarioRepository.findById(2L)
-                .orElseThrow(() -> new RuntimeException("Rol no encontrado"));
-
+    // Registra un nuevo usuario en el sistema.
+    @Transactional
+    public Usuario registrar(UsuarioRegistroEntradaDTO dto) {
+        log.info("[UsuarioService] Registrando usuario: {}", dto.getEmail());
         Usuario usuario = new Usuario();
         usuario.setNombre(dto.getNombre());
         usuario.setEmail(dto.getEmail());
         usuario.setPassword(dto.getPassword());
-        usuario.setRol(rol);
-        usuario.setActivo(true);
-
-        Usuario saved = usuarioRepository.save(usuario);
-
-        UsuarioPerfilSalidaDTO response = new UsuarioPerfilSalidaDTO();
-        response.setId(saved.getId());
-        response.setNombre(saved.getNombre());
-        response.setEmail(saved.getEmail());
-        response.setRol(saved.getRol().getNombre());
-        response.setFechaRegistro(LocalDateTime.now());
-
-        return response;
+        return usuarioRepository.save(usuario);
     }
 
-    public UsuarioPerfilSalidaDTO login(UsuarioLoginEntradaDTO dto) {
-        Usuario usuario = usuarioRepository.findByEmail(dto.getEmail());
-        
-        if (usuario == null || !usuario.getPassword().equals(dto.getPassword())) {
-            throw new RuntimeException("Email o contraseÃ±a incorrectos");
+    // Autentica un usuario por email y password.
+    public Usuario autenticar(String email, String password) {
+        log.info("[UsuarioService] Autenticando usuario: {}", email);
+        Usuario usuario = usuarioRepository.findByEmail(email);
+        if (usuario != null && usuario.getPassword().equals(password)) {
+            return usuario;
         }
+        return null;
+    }
 
-        if (!usuario.getActivo()) {
-            throw new RuntimeException("Usuario inactivo");
-        }
+    // Lista todos los usuarios, con filtros opcionales por rol y activo.
+    public List<Usuario> listar(Long rolId, Boolean activo) {
+        log.info("[UsuarioService] Listando usuarios");
+        if (rolId != null) return usuarioRepository.findByRolId(rolId);
+        if (activo != null) return usuarioRepository.findByActivo(activo);
+        return usuarioRepository.findAll();
+    }
 
-        UsuarioPerfilSalidaDTO response = new UsuarioPerfilSalidaDTO();
-        response.setId(usuario.getId());
-        response.setNombre(usuario.getNombre());
-        response.setEmail(usuario.getEmail());
-        response.setRol(usuario.getRol().getNombre());
-        response.setFechaRegistro(LocalDateTime.now());
+    // Busca un usuario por su identificador y lo convierte a DTO.
+    public UsuarioPerfilSalidaDTO buscarPorIdDTO(Long id) {
+        log.info("[UsuarioService] Buscando usuario por ID: {}", id);
+        return usuarioRepository.findById(id)
+                .map(this::convertirAPerfilDTO)
+                .orElse(null);
+    }
 
-        return response;
+    // Actualiza los datos de un usuario existente.
+    @Transactional
+    public Usuario actualizar(Long id, UsuarioRegistroEntradaDTO dto) {
+        log.info("[UsuarioService] Actualizando usuario ID: {}", id);
+        Usuario usuario = usuarioRepository.findById(id).orElse(null);
+        if (usuario == null) return null;
+        usuario.setNombre(dto.getNombre());
+        usuario.setEmail(dto.getEmail());
+        usuario.setPassword(dto.getPassword());
+        return usuarioRepository.save(usuario);
+    }
+
+    // Elimina un usuario por su identificador.
+    @Transactional
+    public void eliminar(Long id) {
+        log.info("[UsuarioService] Eliminando usuario ID: {}", id);
+        usuarioRepository.deleteById(id);
+    }
+
+    // Convierte una entidad Usuario en DTO de perfil.
+    private UsuarioPerfilSalidaDTO convertirAPerfilDTO(Usuario usuario) {
+        UsuarioPerfilSalidaDTO dto = new UsuarioPerfilSalidaDTO();
+        dto.setId(usuario.getId());
+        dto.setNombre(usuario.getNombre());
+        dto.setEmail(usuario.getEmail());
+        return dto;
     }
 }

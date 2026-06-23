@@ -1,100 +1,87 @@
 package com.ShopConnect.Productos.service;
 
-import com.ShopConnect.Productos.model.Categoria;
-import com.ShopConnect.Productos.model.Marca;
+import com.ShopConnect.Productos.dto.ProductoCatalogoSalidaDTO;
+import com.ShopConnect.Productos.dto.ProductoCrearEntradaDTO;
 import com.ShopConnect.Productos.model.Producto;
-import com.ShopConnect.Productos.repository.CategoriaRepository;
-import com.ShopConnect.Productos.repository.MarcaRepository;
 import com.ShopConnect.Productos.repository.ProductoRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-
+import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
+import java.util.stream.Collectors;
 
+// Marca la clase como componente de negocio para que Spring pueda inyectarla.
 @Service
 public class ProductoService {
 
-    @Autowired
-    private ProductoRepository productoRepository;
+    // Logger para registrar eventos del servicio.
+    private static final Logger log = LoggerFactory.getLogger(ProductoService.class);
 
-    @Autowired
-    private CategoriaRepository categoriaRepository;
+    // Repositorio JPA usado para acceder a la tabla PRODUCTOS.
+    private final ProductoRepository productoRepository;
 
-    @Autowired
-    private MarcaRepository marcaRepository;
-
-    public List<Producto> listar(String nombre, Long categoriaId, Long marcaId) {
-        if (nombre != null) {
-            return productoRepository.findByNombreContaining(nombre);
-        }
-        if (categoriaId != null) {
-            return productoRepository.findByCategoriaId(categoriaId);
-        }
-        if (marcaId != null) {
-            return productoRepository.findByMarcaId(marcaId);
-        }
-        return productoRepository.findAll();
+    // Inyeccion por constructor del repositorio.
+    public ProductoService(ProductoRepository productoRepository) {
+        this.productoRepository = productoRepository;
     }
 
-    public Producto crear(Producto producto, Long categoriaId, Long marcaId) {
-        if (!validarProducto(producto)) return null;
-        if (productoRepository.existsBySku(producto.getSku())) return null;
-
-        Categoria categoria = categoriaRepository.findById(categoriaId).orElse(null);
-        Marca marca = marcaRepository.findById(marcaId).orElse(null);
-
-        if (categoria == null || marca == null) return null;
-
-        producto.setCategoria(categoria);
-        producto.setMarca(marca);
+    // Crea un nuevo producto a partir de un DTO.
+    @Transactional
+    public Producto crear(ProductoCrearEntradaDTO dto) {
+        log.info("[ProductoService] Creando producto: {}", dto.getNombre());
+        Producto producto = new Producto();
+        producto.setNombre(dto.getNombre());
+        producto.setSku(dto.getSku());
+        producto.setPrecio(dto.getPrecio());
+        producto.setStock(dto.getStock());
         return productoRepository.save(producto);
     }
 
-    public Producto actualizar(Long id, Producto datos) {
+    // Lista todos los productos como DTOs.
+    public List<ProductoCatalogoSalidaDTO> listarDTO() {
+        log.info("[ProductoService] Listando productos DTO");
+        return productoRepository.findAll().stream()
+                .map(this::convertirACatalogoDTO)
+                .collect(Collectors.toList());
+    }
+
+    // Busca un producto por su identificador y lo convierte a DTO.
+    public ProductoCatalogoSalidaDTO buscarPorIdDTO(Long id) {
+        log.info("[ProductoService] Buscando producto por ID: {}", id);
+        return productoRepository.findById(id)
+                .map(this::convertirACatalogoDTO)
+                .orElse(null);
+    }
+
+    // Actualiza los datos de un producto existente.
+    @Transactional
+    public Producto actualizar(Long id, ProductoCrearEntradaDTO dto) {
+        log.info("[ProductoService] Actualizando producto ID: {}", id);
         Producto producto = productoRepository.findById(id).orElse(null);
         if (producto == null) return null;
-        if (!validarProducto(datos)) return null;
-
-        producto.setNombre(datos.getNombre());
-        producto.setSku(datos.getSku());
-        producto.setPrecio(datos.getPrecio());
-        producto.setStock(datos.getStock());
+        producto.setNombre(dto.getNombre());
+        producto.setSku(dto.getSku());
+        producto.setPrecio(dto.getPrecio());
+        producto.setStock(dto.getStock());
         return productoRepository.save(producto);
     }
 
-    public boolean eliminar(Long id) {
-        Producto producto = productoRepository.findById(id).orElse(null);
-        if (producto == null) return false;
-        productoRepository.delete(producto);
-        return true;
+    // Elimina un producto por su identificador.
+    @Transactional
+    public void eliminar(Long id) {
+        log.info("[ProductoService] Eliminando producto ID: {}", id);
+        productoRepository.deleteById(id);
     }
 
-    private boolean validarProducto(Producto p) {
-        if (p.getNombre() == null || p.getNombre().isBlank()) return false;
-        if (p.getSku() == null || p.getSku().isBlank()) return false;
-        if (p.getPrecio() <= 0) return false;
-        if (p.getStock() < 0) return false;
-        return true;
-    }
-
-    public Categoria crearCategoria(Categoria categoria) {
-        return categoriaRepository.save(categoria);
-    }
-
-    public Marca crearMarca(Marca marca) {
-        return marcaRepository.save(marca);
-    }
-
-    public List<Categoria> listarCategorias() {
-        return categoriaRepository.findAll();
-    }
-
-    public List<Marca> listarMarcas() {
-        return marcaRepository.findAll();
-    }
-
-    // === MÉTODO AGREGADO PARA SOLUCIONAR EL ERROR ===
-    public Producto obtenerPorId(Long id) {
-        return productoRepository.findById(id).orElse(null);
+    // Convierte una entidad Producto en DTO de catalogo.
+    private ProductoCatalogoSalidaDTO convertirACatalogoDTO(Producto producto) {
+        ProductoCatalogoSalidaDTO dto = new ProductoCatalogoSalidaDTO();
+        dto.setId(producto.getId());
+        dto.setNombre(producto.getNombre());
+        dto.setSku(producto.getSku());
+        dto.setPrecio(producto.getPrecio());
+        dto.setStock(producto.getStock());
+        return dto;
     }
 }

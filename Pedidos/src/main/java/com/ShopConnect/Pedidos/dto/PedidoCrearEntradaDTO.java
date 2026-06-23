@@ -1,42 +1,30 @@
 package com.ShopConnect.Pedidos.dto;
 
-import java.math.BigDecimal;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import java.util.List;
 
+@Schema(description = "DTO de entrada para crear un pedido.")
 public class PedidoCrearEntradaDTO {
+
+    @NotNull(message = "El ID del usuario es obligatorio")
+    @Schema(description = "ID del usuario que crea el pedido.", example = "1", requiredMode = Schema.RequiredMode.REQUIRED)
     private Long usuarioId;
-    private List<ItemProductoDTO> productos;
-    private String direccionEnvio;
-    private String metodoEnvio;
-    
-    public static class ItemProductoDTO {
-        private Long productoId;
-        private Integer cantidad;
-        private BigDecimal precioUnitario;
-        
-        public ItemProductoDTO() {}
-        
-        public Long getProductoId() { return productoId; }
-        public void setProductoId(Long productoId) { this.productoId = productoId; }
-        
-        public Integer getCantidad() { return cantidad; }
-        public void setCantidad(Integer cantidad) { this.cantidad = cantidad; }
-        
-        public BigDecimal getPrecioUnitario() { return precioUnitario; }
-        public void setPrecioUnitario(BigDecimal precioUnitario) { this.precioUnitario = precioUnitario; }
-    }
-    
-    public PedidoCrearEntradaDTO() {}
-    
+
+    @Positive(message = "El total debe ser mayor a cero")
+    @Schema(description = "Total del pedido.", example = "15000.0", requiredMode = Schema.RequiredMode.REQUIRED)
+    private Double total;
+
+    @Schema(description = "Lista de IDs de productos.")
+    private List<Long> productosIds;
+
     public Long getUsuarioId() { return usuarioId; }
     public void setUsuarioId(Long usuarioId) { this.usuarioId = usuarioId; }
-    
-    public List<ItemProductoDTO> getProductos() { return productos; }
-    public void setProductos(List<ItemProductoDTO> productos) { this.productos = productos; }
-    
-    public String getDireccionEnvio() { return direccionEnvio; }
-    public void setDireccionEnvio(String direccionEnvio) { this.direccionEnvio = direccionEnvio; }
-    
-    public String getMetodoEnvio() { return metodoEnvio; }
-    public void setMetodoEnvio(String metodoEnvio) { this.metodoEnvio = metodoEnvio; }
+
+    public Double getTotal() { return total; }
+    public void setTotal(Double total) { this.total = total; }
+
+    public List<Long> getProductosIds() { return productosIds; }
+    public void setProductosIds(List<Long> productosIds) { this.productosIds = productosIds; }
 }

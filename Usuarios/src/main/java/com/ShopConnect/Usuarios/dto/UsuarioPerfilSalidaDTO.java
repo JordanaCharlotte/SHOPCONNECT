@@ -1,24 +1,18 @@
 package com.ShopConnect.Usuarios.dto;
 
-import java.time.LocalDateTime;
+import io.swagger.v3.oas.annotations.media.Schema;
 
+@Schema(description = "DTO para el perfil de un usuario.")
 public class UsuarioPerfilSalidaDTO {
 
+    @Schema(description = "ID del usuario.", example = "1")
     private Long id;
+
+    @Schema(description = "Nombre del usuario.", example = "Juan Perez")
     private String nombre;
+
+    @Schema(description = "Email del usuario.", example = "juan@correo.com")
     private String email;
-    private String rol;
-    private LocalDateTime fechaRegistro;
-
-    public UsuarioPerfilSalidaDTO() {}
-
-    public UsuarioPerfilSalidaDTO(Long id, String nombre, String email, String rol, LocalDateTime fechaRegistro) {
-        this.id = id;
-        this.nombre = nombre;
-        this.email = email;
-        this.rol = rol;
-        this.fechaRegistro = fechaRegistro;
-    }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -28,10 +22,4 @@ public class UsuarioPerfilSalidaDTO {
 
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
-
-    public String getRol() { return rol; }
-    public void setRol(String rol) { this.rol = rol; }
-
-    public LocalDateTime getFechaRegistro() { return fechaRegistro; }
-    public void setFechaRegistro(LocalDateTime fechaRegistro) { this.fechaRegistro = fechaRegistro; }
 }

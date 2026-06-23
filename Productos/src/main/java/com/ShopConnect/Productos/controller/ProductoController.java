@@ -1,154 +1,80 @@
 package com.ShopConnect.Productos.controller;
 
-import com.ShopConnect.Productos.model.Categoria;
-import com.ShopConnect.Productos.model.Marca;
+import com.ShopConnect.Productos.dto.ProductoCatalogoSalidaDTO;
+import com.ShopConnect.Productos.dto.ProductoCrearEntradaDTO;
 import com.ShopConnect.Productos.model.Producto;
 import com.ShopConnect.Productos.service.ProductoService;
-
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
-
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
-import java.util.Map;
 
+// Expone los endpoints REST para gestionar productos.
 @RestController
 @RequestMapping("/productos")
-@Tag(name = "Productos", description = "API para gestionar el catálogo de productos")
+@Tag(name = "Productos", description = "Operaciones CRUD para administrar productos.")
 public class ProductoController {
 
-    @Autowired
-    private ProductoService productoService;
+    // Servicio que contiene la logica de negocio de productos.
+    private final ProductoService service;
 
-    @GetMapping
-    @Operation(summary = "Listar productos", description = "Lista productos con filtros opcionales por nombre, categoría o marca")
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "Lista de productos obtenida exitosamente",
-                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = Producto.class)))
-    })
-    public ResponseEntity<List<Producto>> listar(
-            @Parameter(description = "Nombre del producto para filtrar") @RequestParam(required = false) String nombre,
-            @Parameter(description = "ID de la categoría para filtrar") @RequestParam(required = false) Long categoriaId,
-            @Parameter(description = "ID de la marca para filtrar") @RequestParam(required = false) Long marcaId) {
-        return ResponseEntity.ok(productoService.listar(nombre, categoriaId, marcaId));
+    // Inyeccion por constructor: Spring entrega una instancia de ProductoService.
+    public ProductoController(ProductoService service) {
+        this.service = service;
     }
 
-    @GetMapping("/{id}")
-    @Operation(summary = "Buscar producto por ID", description = "Retorna un producto específico según su ID")
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "Producto encontrado",
-                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = Producto.class))),
-        @ApiResponse(responseCode = "404", description = "Producto no encontrado", content = @Content)
-    })
-    public ResponseEntity<Producto> obtener(@Parameter(description = "ID del producto", required = true) @PathVariable Long id) {
-        Producto producto = productoService.obtenerPorId(id);
-        if (producto == null) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(producto);
-    }
-
+    // Endpoint POST para crear un nuevo producto.
     @PostMapping
-    @Operation(summary = "Crear un nuevo producto", description = "Crea un nuevo producto en el catálogo")
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "Producto creado exitosamente",
-                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = Producto.class))),
-        @ApiResponse(responseCode = "400", description = "Datos inválidos", content = @Content)
-    })
-    public ResponseEntity<?> crear(
-            @RequestBody Producto producto,
-            @Parameter(description = "ID de la categoría", required = true) @RequestParam Long categoriaId,
-            @Parameter(description = "ID de la marca", required = true) @RequestParam Long marcaId) {
-        Producto nuevo = productoService.crear(producto, categoriaId, marcaId);
-        if (nuevo == null) {
-            return ResponseEntity.badRequest().body(
-                Map.of("error", "Datos inválidos", "detalle", "Revisa nombre, sku, precio, stock, categoría o marca")
-            );
-        }
-        return ResponseEntity.ok(nuevo);
+    @Operation(summary = "Crear producto", description = "Registra un nuevo producto en el catalogo.")
+    @ApiResponse(responseCode = "201", description = "Producto creado correctamente.")
+    @ApiResponse(responseCode = "400", description = "Datos invalidos.")
+    public ResponseEntity<?> crear(@Valid @RequestBody ProductoCrearEntradaDTO dto) {
+        Producto creado = service.crear(dto);
+        if (creado == null) return ResponseEntity.badRequest().body("Error al crear producto");
+        return ResponseEntity.status(HttpStatus.CREATED).body(creado);
     }
 
+    // Endpoint GET para listar todos los productos.
+    @GetMapping
+    @Operation(summary = "Listar productos", description = "Retorna todos los productos registrados.")
+    @ApiResponse(responseCode = "200", description = "Listado obtenido correctamente.")
+    public ResponseEntity<List<ProductoCatalogoSalidaDTO>> listar() {
+        return ResponseEntity.ok(service.listarDTO());
+    }
+
+    // Endpoint GET para buscar un producto por ID.
+    @GetMapping("/{id}")
+    @Operation(summary = "Buscar producto por ID", description = "Busca un producto usando su identificador.")
+    @ApiResponse(responseCode = "200", description = "Producto encontrado.")
+    @ApiResponse(responseCode = "404", description = "Producto no encontrado.")
+    public ResponseEntity<ProductoCatalogoSalidaDTO> buscarPorId(@Parameter(description = "Identificador del producto.", example = "1") @PathVariable Long id) {
+        ProductoCatalogoSalidaDTO dto = service.buscarPorIdDTO(id);
+        if (dto == null) return ResponseEntity.notFound().build();
+        return ResponseEntity.ok(dto);
+    }
+
+    // Endpoint PUT para actualizar un producto.
     @PutMapping("/{id}")
-    @Operation(summary = "Actualizar un producto", description = "Actualiza los datos de un producto existente")
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "Producto actualizado exitosamente",
-                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = Producto.class))),
-        @ApiResponse(responseCode = "400", description = "Datos inválidos", content = @Content),
-        @ApiResponse(responseCode = "404", description = "Producto no encontrado", content = @Content)
-    })
-    public ResponseEntity<?> actualizar(
-            @Parameter(description = "ID del producto", required = true) @PathVariable Long id,
-            @RequestBody Producto producto) {
-        Producto actualizado = productoService.actualizar(id, producto);
-        if (actualizado == null) {
-            return ResponseEntity.badRequest().body(
-                Map.of("error", "Datos inválidos", "detalle", "Precio debe ser mayor a 0, stock no negativo")
-            );
-        }
+    @Operation(summary = "Actualizar producto", description = "Actualiza los datos de un producto existente.")
+    @ApiResponse(responseCode = "200", description = "Producto actualizado correctamente.")
+    @ApiResponse(responseCode = "404", description = "Producto no encontrado.")
+    public ResponseEntity<?> actualizar(@Parameter(description = "Identificador del producto.", example = "1") @PathVariable Long id, @Valid @RequestBody ProductoCrearEntradaDTO dto) {
+        Producto actualizado = service.actualizar(id, dto);
+        if (actualizado == null) return ResponseEntity.notFound().build();
         return ResponseEntity.ok(actualizado);
     }
 
+    // Endpoint DELETE para eliminar un producto.
     @DeleteMapping("/{id}")
-    @Operation(summary = "Eliminar un producto", description = "Elimina un producto del catálogo")
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "Producto eliminado exitosamente", content = @Content),
-        @ApiResponse(responseCode = "400", description = "Producto no encontrado", content = @Content)
-    })
-    public ResponseEntity<?> eliminar(@Parameter(description = "ID del producto", required = true) @PathVariable Long id) {
-        boolean eliminado = productoService.eliminar(id);
-        if (!eliminado) {
-            return ResponseEntity.badRequest().body(
-                Map.of("error", "No encontrado", "detalle", "El producto no existe")
-            );
-        }
-        return ResponseEntity.ok(Map.of("mensaje", "Producto eliminado correctamente"));
-    }
-
-    @PostMapping("/categorias")
-    @Operation(summary = "Crear una nueva categoría", description = "Crea una nueva categoría de productos")
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "Categoría creada exitosamente",
-                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = Categoria.class)))
-    })
-    public ResponseEntity<Categoria> crearCategoria(@RequestBody Categoria categoria) {
-        return ResponseEntity.ok(productoService.crearCategoria(categoria));
-    }
-
-    @PostMapping("/marcas")
-    @Operation(summary = "Crear una nueva marca", description = "Crea una nueva marca de productos")
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "Marca creada exitosamente",
-                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = Marca.class)))
-    })
-    public ResponseEntity<Marca> crearMarca(@RequestBody Marca marca) {
-        return ResponseEntity.ok(productoService.crearMarca(marca));
-    }
-
-    @GetMapping("/categorias")
-    @Operation(summary = "Listar todas las categorías", description = "Retorna una lista de todas las categorías")
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "Lista de categorías obtenida exitosamente",
-                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = Categoria.class)))
-    })
-    public ResponseEntity<List<Categoria>> listarCategorias() {
-        return ResponseEntity.ok(productoService.listarCategorias());
-    }
-
-    @GetMapping("/marcas")
-    @Operation(summary = "Listar todas las marcas", description = "Retorna una lista de todas las marcas")
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "Lista de marcas obtenida exitosamente",
-                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = Marca.class)))
-    })
-    public ResponseEntity<List<Marca>> listarMarcas() {
-        return ResponseEntity.ok(productoService.listarMarcas());
+    @Operation(summary = "Eliminar producto", description = "Elimina un producto por su identificador.")
+    @ApiResponse(responseCode = "204", description = "Producto eliminado correctamente.")
+    public ResponseEntity<Void> eliminar(@Parameter(description = "Identificador del producto.", example = "1") @PathVariable Long id) {
+        service.eliminar(id);
+        return ResponseEntity.noContent().build();
     }
 }

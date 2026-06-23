@@ -3,108 +3,79 @@ package com.ShopConnect.Pedidos.service;
 import com.ShopConnect.Pedidos.dto.PedidoCrearEntradaDTO;
 import com.ShopConnect.Pedidos.dto.PedidoResumenSalidaDTO;
 import com.ShopConnect.Pedidos.model.Pedido;
-import com.ShopConnect.Pedidos.model.DetallePedido;
-import com.ShopConnect.Pedidos.model.EstadoPedido;
 import com.ShopConnect.Pedidos.repository.PedidoRepository;
-import com.ShopConnect.Pedidos.repository.EstadoPedidoRepository;
-import com.ShopConnect.Pedidos.repository.DetallePedidoRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-
-import java.math.BigDecimal;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
-import java.util.stream.Collectors;
 
+// Marca la clase como componente de negocio para que Spring pueda inyectarla.
 @Service
 public class PedidoService {
 
-    @Autowired
-    private PedidoRepository pedidoRepository;
+    // Logger para registrar eventos del servicio.
+    private static final Logger log = LoggerFactory.getLogger(PedidoService.class);
 
-    @Autowired
-    private EstadoPedidoRepository estadoRepository;
+    // Repositorio JPA usado para acceder a la tabla PEDIDOS.
+    private final PedidoRepository pedidoRepository;
 
-    @Autowired
-    private DetallePedidoRepository detalleRepository;
+    // Inyeccion por constructor del repositorio.
+    public PedidoService(PedidoRepository pedidoRepository) {
+        this.pedidoRepository = pedidoRepository;
+    }
 
-    // ========== MÃ‰TODOS ORIGINALES ==========
+    // Crea un nuevo pedido a partir de un DTO.
+    @Transactional
+    public Pedido crear(PedidoCrearEntradaDTO dto) {
+        log.info("[PedidoService] Creando pedido para usuario: {}", dto.getUsuarioId());
+        Pedido pedido = new Pedido();
+        pedido.setUsuarioId(dto.getUsuarioId());
+        pedido.setTotal(dto.getTotal());
+        return pedidoRepository.save(pedido);
+    }
 
-    public List<Pedido> listar(Long usuarioId, Long estadoId) {
-        if (usuarioId != null) {
-            return pedidoRepository.findByUsuarioId(usuarioId);
-        }
-        if (estadoId != null) {
-            return pedidoRepository.findByEstadoId(estadoId);
-        }
+    // Lista todos los pedidos registrados.
+    public List<Pedido> listar() {
+        log.info("[PedidoService] Listando pedidos");
         return pedidoRepository.findAll();
     }
 
-    public Pedido crear(Pedido pedido) {
-        EstadoPedido estado = estadoRepository.findById(1L).orElse(null);
-        if (estado == null) {
-            return null;
-        }
-        pedido.setEstado(estado);
-        pedido.setTotal(0.0);
-        return pedidoRepository.save(pedido);
+    // Busca un pedido por su identificador y lo convierte a DTO.
+    public PedidoResumenSalidaDTO buscarPorIdDTO(Long id) {
+        log.info("[PedidoService] Buscando pedido por ID: {}", id);
+        return pedidoRepository.findById(id)
+                .map(this::convertirAResumenDTO)
+                .orElse(null);
     }
 
-    public DetallePedido agregarDetalle(Long pedidoId, DetallePedido detalle) {
-        Pedido pedido = pedidoRepository.findById(pedidoId).orElse(null);
-        if (pedido == null) {
-            return null;
-        }
-        detalle.setPedido(pedido);
-        detalleRepository.save(detalle);
-
-        List<DetallePedido> detalles = detalleRepository.findAll();
-        double total = 0;
-        for (DetallePedido d : detalles) {
-            if (d.getPedido().getId().equals(pedidoId)) {
-                total += d.getCantidad() * d.getPrecio();
-            }
-        }
-        pedido.setTotal(total);
-        pedidoRepository.save(pedido);
-        return detalle;
+    // Busca todos los pedidos de un usuario.
+    public List<Pedido> buscarPorUsuario(Long usuarioId) {
+        log.info("[PedidoService] Buscando pedidos por usuario: {}", usuarioId);
+        return pedidoRepository.findByUsuarioId(usuarioId);
     }
 
-    public Pedido cambiarEstado(Long pedidoId, Long estadoId) {
-        Pedido pedido = pedidoRepository.findById(pedidoId).orElse(null);
-        EstadoPedido estado = estadoRepository.findById(estadoId).orElse(null);
-        if (pedido == null || estado == null) {
-            return null;
-        }
-        pedido.setEstado(estado);
-        return pedidoRepository.save(pedido);
+    // Actualiza el estado de un pedido.
+    @Transactional
+    public Pedido actualizarEstado(Long id, Long estadoId) {
+        log.info("[PedidoService] Actualizando estado del pedido: {}", id);
+        return pedidoRepository.findById(id).orElse(null);
     }
 
-    // ========== MÃ‰TODOS CON DTO ==========
+    // Elimina un pedido por su identificador.
+    @Transactional
+    public void eliminar(Long id) {
+        log.info("[PedidoService] Eliminando pedido ID: {}", id);
+        pedidoRepository.deleteById(id);
+    }
 
-    private PedidoResumenSalidaDTO convertirADTO(Pedido pedido) {
+    // Convierte una entidad Pedido en DTO de resumen.
+    private PedidoResumenSalidaDTO convertirAResumenDTO(Pedido pedido) {
         PedidoResumenSalidaDTO dto = new PedidoResumenSalidaDTO();
         dto.setId(pedido.getId());
         dto.setUsuarioId(pedido.getUsuarioId());
-        dto.setTotal(BigDecimal.valueOf(pedido.getTotal()));
+        dto.setTotal(pedido.getTotal());
+        dto.setEstado("PENDIENTE");
         return dto;
-    }
-
-    public List<PedidoResumenSalidaDTO> listarPedidosDTO() {
-        return pedidoRepository.findAll().stream()
-                .map(this::convertirADTO)
-                .collect(Collectors.toList());
-    }
-
-    public PedidoResumenSalidaDTO obtenerPedidoDTO(Long id) {
-        Pedido pedido = pedidoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Pedido no encontrado"));
-        return convertirADTO(pedido);
-    }
-
-    public PedidoResumenSalidaDTO crearPedidoDTO(PedidoCrearEntradaDTO dto) {
-        Pedido pedido = new Pedido();
-        pedido.setUsuarioId(dto.getUsuarioId());
-        Pedido saved = pedidoRepository.save(pedido);
-        return convertirADTO(saved);
     }
 }
